@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offline Electronics Workbench v4</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-hover: #334155;
+    --border: #334155;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-bg: rgba(56, 189, 248, 0.12);
+    --success: #4ade80;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+    line-height: 1.5;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    text-align: center;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+  }
+  header p {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: #141e33;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .tab-btn {
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+  .container {
+    max-width: 1040px;
+    margin: 20px auto;
+    padding: 0 16px 40px;
+  }
+  .tab-content { display: none; }
+  .tab-content.active {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+  }
+  .card h2 {
+    margin: 0 0 16px;
+    font-size: 1.15rem;
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .form-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  label {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    flex: 1;
+  }
+  input, select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    width: 175px;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .result-box {
+    margin-top: 16px;
+    padding: 14px;
+    background: var(--accent-bg);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 8px;
+    text-align: center;
+  }
+  .result-main {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--success);
+  }
+  .result-sub {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 5px;
+  }
+  .safety-note {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: rgba(251, 191, 36, 0.1);
+    border-left: 3px solid var(--warn);
+    border-radius: 4px;
+    font-size: 0.8rem;
+    color: #fde68a;
+  }
+  .resistor-graphic {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 18px 0;
+  }
+  .wire { height: 5px; width: 40px; background: #94a3b8; }
+  .r-body {
+    height: 52px;
+    width: 190px;
+    background: #d6b483;
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-evenly;
+    align-items: center;
+    padding: 0 12px;
+    border: 2px solid #a88758;
+  }
+  .r-band { width: 12px; height: 100%; transition: background-color 0.2s; }
+  .r-band.gap { margin-left: 12px; }
+  .btn-action {
+    background: var(--accent);
+    color: #0f172a;
+    border: none;
+    padding: 9px 14px;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 6px;
+    font-size: 0.95rem;
+  }
+  .btn-action:hover { opacity: 0.9; }
+  .btn-secondary {
+    background: var(--surface-hover);
+    color: var(--text);
+    margin-top: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 6px;
+    text-align: left;
+  }
+  th { color: var(--accent); }
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>⚡ Offline Electronics Workbench</h1>
+  <p>100% Standalone • Zero Internet Required • Complete DC & AC Lab Toolkit</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" onclick="openTab(event, 'tab-components')">Resistors & Caps</button>
+  <button class="tab-btn" onclick="openTab(event, 'tab-ohms')">Ohm's Law & Series/Parallel</button>
+  <button class="tab-btn" onclick="openTab(event, 'tab-ac-pf')">AC Power & PF Corrector</button>
+  <button class="tab-btn" onclick="openTab(event, 'tab-led-div')">LED & Voltage Divider</button>
+  <button class="tab-btn" onclick="openTab(event, 'tab-filters-ref')">RC Filter, Battery & AWG</button>
+</nav>
+
+<div class="container">
+
+  <div id="tab-components" class="tab-content active">
+    <div class="card">
+      <h2>Resistor Color Decoder (4 & 5 Band)</h2>
+      <div class="form-row">
+        <label>Band Count:</label>
+        <select id="r-bands" onchange="toggleBandMode()">
+          <option value="4" selected>4-Band Resistor</option>
+          <option value="5">5-Band Resistor</option>
+        </select>
+      </div>
+      <div class="resistor-graphic">
+        <div class="wire"></div>
+        <div class="r-body">
+          <div class="r-band" id="vis-b1"></div>
+          <div class="r-band" id="vis-b2"></div>
+          <div class="r-band" id="vis-b3" style="display:none;"></div>
+          <div class="r-band" id="vis-mult"></div>
+          <div class="r-band gap" id="vis-tol"></div>
+        </div>
+        <div class="wire"></div>
+      </div>
+      <div class="form-row">
+        <label>1st Digit:</label>
+        <select id="b1" onchange="calcResistorColor()"></select>
+      </div>
+      <div class="form-row">
+        <label>2nd Digit:</label>
+        <select id="b2" onchange="calcResistorColor()"></select>
+      </div>
+      <div class="form-row" id="row-b3" style="display:none;">
+        <label>3rd Digit:</label>
+        <select id="b3" onchange="calcResistorColor()"></select>
+      </div>
+      <div class="form-row">
+        <label>Multiplier:</label>
+        <select id="b-mult" onchange="calcResistorColor()"></select>
+      </div>
+      <div class="form-row">
+        <label>Tolerance:</label>
+        <select id="b-tol" onchange="calcResistorColor()"></select>
+      </div>
+      <div class="result-box">
+        <div class="result-main" id="res-color-out">1 kΩ ±5%</div>
+        <div class="result-sub" id="res-color-range">Range: 950 Ω – 1.05 kΩ</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>SMD Resistor & Capacitor Codes</h2>
+      <label style="display:block; margin-bottom:6px; color:var(--text);"><strong>SMD Resistor Code</strong> (e.g., 472, 1001, 4R7)</label>
+      <div class="form-row">
+        <input type="text" id="smd-input" placeholder="e.g. 472" value="472" oninput="calcSMD()" style="width:100%;">
+      </div>
+      <div class="result-box" style="margin-top:8px; margin-bottom:20px;">
+        <div class="result-main" id="smd-out">4.7 kΩ</div>
+        <div class="result-sub">Supports 3-digit, 4-digit, and 'R' decimal codes</div>
+      </div>
+
+      <label style="display:block; margin-bottom:6px; color:var(--text);"><strong>Ceramic Capacitor Code</strong> (e.g., 104, 473, 22)</label>
+      <div class="form-row">
+        <input type="text" id="cap-input" placeholder="e.g. 104" value="104" oninput="calcCapCode()" style="width:100%;">
+      </div>
+      <div class="result-box" style="margin-top:8px;">
+        <div class="result-main" id="cap-out">100 nF (0.1 µF)</div>
+        <div class="result-sub" id="cap-pf">100,000 pF</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-ohms" class="tab-content">
+    <div class="card">
+      <h2>Ohm's Law & DC Power (Enter Any 2)</h2>
+      <div class="form-row">
+        <label>Voltage (V):</label>
+        <input type="number" id="ohm-v" placeholder="Volts" step="any">
+      </div>
+      <div class="form-row">
+        <label>Current (A):</label>
+        <input type="number" id="ohm-i" placeholder="Amps (e.g. 0.02)" step="any">
+      </div>
+      <div class="form-row">
+        <label>Resistance (Ω):</label>
+        <input type="number" id="ohm-r" placeholder="Ohms" step="any">
+      </div>
+      <div class="form-row">
+        <label>Power (W):</label>
+        <input type="number" id="ohm-p" placeholder="Watts" step="any">
+      </div>
+      <button class="btn-action" onclick="calcOhmsLaw()">Calculate Missing Values</button>
+      <button class="btn-action btn-secondary" onclick="clearOhms()">Clear</button>
+      <div class="result-box">
+        <div class="result-sub" id="ohm-status">Enter any two values and click Calculate</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Series & Parallel Calculator</h2>
+      <div class="form-row">
+        <label>Component Type:</label>
+        <select id="sp-type" onchange="calcSP()">
+          <option value="resistor">Resistors (Ω)</option>
+          <option value="capacitor">Capacitors (µF)</option>
+          <option value="inductor">Inductors (mH)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Connection:</label>
+        <select id="sp-mode" onchange="calcSP()">
+          <option value="series">Series</option>
+          <option value="parallel">Parallel</option>
+        </select>
+      </div>
+      <label style="display:block; margin-bottom:6px;">Values (comma-separated):</label>
+      <input type="text" id="sp-values" value="1000, 1000, 2200" oninput="calcSP()" style="width:100%;">
+      <div class="result-box">
+        <div class="result-main" id="sp-out">4.2 kΩ</div>
+        <div class="result-sub" id="sp-sub">Total Series Resistance</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-ac-pf" class="tab-content">
+    <div class="card">
+      <h2>AC Power Triangle & PF Solver</h2>
+      <div class="form-row">
+        <label>Load Characteristic:</label>
+        <select id="ac-type" onchange="calcACPower()">
+          <option value="lag" selected>Lagging (+θ, Inductive)</option>
+          <option value="lead">Leading (-θ, Capacitive)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Real Power P (W):</label>
+        <input type="number" id="ac-p" placeholder="Watts" value="800" step="any">
+      </div>
+      <div class="form-row">
+        <label>Apparent Power S (VA):</label>
+        <input type="number" id="ac-s" placeholder="Volt-Amps" value="1000" step="any">
+      </div>
+      <div class="form-row">
+        <label>Reactive Power Q (VAR):</label>
+        <input type="number" id="ac-q" placeholder="VAR (+Lag / -Lead)" step="any">
+      </div>
+      <div class="form-row">
+        <label>Power Factor (0 to 1):</label>
+        <input type="number" id="ac-pf" placeholder="e.g. 0.85" step="0.01" min="0" max="1">
+      </div>
+      <div class="form-row">
+        <label>Line Voltage (V RMS):</label>
+        <input type="number" id="ac-v" value="230" step="any">
+      </div>
+      <button class="btn-action" onclick="calcACPower()">Solve AC Power Triangle</button>
+      <button class="btn-action btn-secondary" onclick="clearACPower()">Clear P / S / Q / PF</button>
+      <div class="result-box">
+        <div class="result-main" id="ac-res-main">PF = 0.800 (+36.9° Lag)</div>
+        <div class="result-sub" id="ac-res-sub">Q = +600.0 VAR • Line Current = 4.35 A</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bidirectional Power Factor Corrector</h2>
+      <div class="form-row">
+        <label>Current Load Type:</label>
+        <select id="pfc-type" onchange="calcPFC()">
+          <option value="lag" selected>Lagging (+θ) → Add Capacitor</option>
+          <option value="lead">Leading (-θ) → Add Inductor</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Real Load Power P (W):</label>
+        <input type="number" id="pfc-p" value="1000" step="any" oninput="calcPFC()">
+      </div>
+      <div class="form-row">
+        <label>Current Power Factor:</label>
+        <input type="number" id="pfc-pf1" value="0.85" step="0.01" min="0.05" max="0.999" oninput="calcPFC()">
+      </div>
+      <div class="form-row">
+        <label>Target Power Factor:</label>
+        <input type="number" id="pfc-pf2" value="0.98" step="0.01" min="0.1" max="1.0" oninput="calcPFC()">
+      </div>
+      <div class="form-row">
+        <label>AC Line Voltage (V):</label>
+        <input type="number" id="pfc-v" value="230" step="any" oninput="calcPFC()">
+      </div>
+      <div class="form-row">
+        <label>Grid Frequency (Hz):</label>
+        <select id="pfc-f" onchange="calcPFC()">
+          <option value="50" selected>50 Hz</option>
+          <option value="60">60 Hz</option>
+        </select>
+      </div>
+      <div class="result-box">
+        <div class="result-main" id="pfc-out">Add 25.1 µF Capacitor</div>
+        <div class="result-sub" id="pfc-sub">Qc: 416.7 VAR (0.42 kVAR) • Line Current: 5.11A → 4.44A</div>
+      </div>
+      <div class="safety-note" id="pfc-note">
+        ⚠️ <strong>Safety:</strong> Wire in parallel across load. Use only non-polarized AC motor-run capacitors (400V–450V AC rated) with a bleeder resistor. Never use DC electrolytic capacitors on AC mains.
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-led-div" class="tab-content">
+    <div class="card">
+      <h2>LED Current-Limiting Resistor</h2>
+      <div class="form-row">
+        <label>Supply Voltage (V):</label>
+        <input type="number" id="led-vs" value="5" step="any" oninput="calcLED()">
+      </div>
+      <div class="form-row">
+        <label>LED Color Preset:</label>
+        <select id="led-preset" onchange="applyLedPreset()">
+          <option value="2.0">Red / Yellow (2.0V)</option>
+          <option value="2.2">Green (2.2V)</option>
+          <option value="3.2">Blue / White (3.2V)</option>
+          <option value="1.5">IR Infrared (1.5V)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>LED Forward Voltage (V):</label>
+        <input type="number" id="led-vf" value="2.0" step="any" oninput="calcLED()">
+      </div>
+      <div class="form-row">
+        <label>Target Current (mA):</label>
+        <input type="number" id="led-ma" value="20" step="any" oninput="calcLED()">
+      </div>
+      <div class="result-box">
+        <div class="result-main" id="led-out">150 Ω</div>
+        <div class="result-sub" id="led-sub">Nearest E24: 150 Ω • Power: 60 mW (1/4W safe)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Voltage Divider Calculator</h2>
+      <div class="form-row">
+        <label>Input Voltage Vin (V):</label>
+        <input type="number" id="vd-vin" value="5" step="any" oninput="calcVD()">
+      </div>
+      <div class="form-row">
+        <label>Top Resistor R1 (Ω):</label>
+        <input type="number" id="vd-r1" value="10000" step="any" oninput="calcVD()">
+      </div>
+      <div class="form-row">
+        <label>Bottom Resistor R2 (Ω):</label>
+        <input type="number" id="vd-r2" value="10000" step="any" oninput="calcVD()">
+      </div>
+      <div class="result-box">
+        <div class="result-main" id="vd-out">Vout = 2.50 V</div>
+        <div class="result-sub" id="vd-sub">Current draw: 0.25 mA • Ratio: 50.0%</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-filters-ref" class="tab-content">
+    <div class="card">
+      <h2>RC Filter & Battery Estimator</h2>
+      <label style="display:block; margin-bottom:6px; color:var(--text);"><strong>RC Low-Pass Filter</strong></label>
+      <div class="form-row">
+        <label>Resistor R (Ω):</label>
+        <input type="number" id="rc-r" value="1000" step="any" oninput="calcRC()">
+      </div>
+      <div class="form-row">
+        <label>Capacitor C (µF):</label>
+        <input type="number" id="rc-c" value="0.1" step="any" oninput="calcRC()">
+      </div>
+      <div class="result-box" style="margin-top:8px; margin-bottom:18px;">
+        <div class="result-main" id="rc-out">fc = 1.59 kHz</div>
+        <div class="result-sub" id="rc-tau">Time Constant (τ): 0.10 ms</div>
+      </div>
+
+      <label style="display:block; margin-bottom:6px; color:var(--text);"><strong>Battery Runtime Estimator</strong></label>
+      <div class="form-row">
+        <label>Battery Capacity (mAh):</label>
+        <input type="number" id="bat-cap" value="2000" step="any" oninput="calcBat()">
+      </div>
+      <div class="form-row">
+        <label>Circuit Load (mA):</label>
+        <input type="number" id="bat-load" value="50" step="any" oninput="calcBat()">
+      </div>
+      <div class="result-box" style="margin-top:8px;">
+        <div class="result-main" id="bat-out">~34.0 Hours</div>
+        <div class="result-sub">Includes 85% real-world efficiency factor</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>AWG Wire Gauge Quick Reference</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>AWG</th>
+            <th>Diameter</th>
+            <th>Max Amps (Chassis)</th>
+            <th>Ω / Meter</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>12 AWG</td><td>2.05 mm</td><td>20 A</td><td>0.0052 Ω</td></tr>
+          <tr><td>14 AWG</td><td>1.63 mm</td><td>15 A</td><td>0.0083 Ω</td></tr>
+          <tr><td>16 AWG</td><td>1.29 mm</td><td>10 A</td><td>0.0132 Ω</td></tr>
+          <tr><td>18 AWG</td><td>1.02 mm</td><td>7.5 A</td><td>0.0210 Ω</td></tr>
+          <tr><td>20 AWG</td><td>0.81 mm</td><td>5.0 A</td><td>0.0333 Ω</td></tr>
+          <tr><td>22 AWG</td><td>0.64 mm</td><td>3.0 A</td><td>0.0530 Ω</td></tr>
+          <tr><td>24 AWG</td><td>0.51 mm</td><td>2.0 A</td><td>0.0842 Ω</td></tr>
+          <tr><td>28 AWG</td><td>0.32 mm</td><td>0.8 A</td><td>0.2130 Ω</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+  <div style="position:fixed; bottom:10px; right:14px; font-size:0.75rem; color:#64748b; background:rgba(15,23,42,0.85); padding:4px 10px; border-radius:6px; border:1px solid #334155; pointer-events:none;">
+    Designed using Gemini
+  </div>
+
+<script>
+  function openTab(evt, tabId) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    evt.currentTarget.classList.add('active');
+  }
+
+  function fmtOhms(v) {
+    if (v >= 1e6) return +(v / 1e6).toFixed(2) + ' MΩ';
+    if (v >= 1e3) return +(v / 1e3).toFixed(2) + ' kΩ';
+    return +(v).toFixed(2) + ' Ω';
+  }
+  function fmtCap(uf) {
+    if (uf >= 1) return +uf.toFixed(2) + ' µF';
+    if (uf >= 0.001) return +(uf * 1000).toFixed(2) + ' nF';
+    return +(uf * 1e6).toFixed(1) + ' pF';
+  }
+  function fmtInd(mh) {
+    if (mh >= 1000) return +(mh / 1000).toFixed(3) + ' H';
+    if (mh >= 1) return +mh.toFixed(2) + ' mH';
+    if (mh >= 0.001) return +(mh * 1000).toFixed(2) + ' µH';
+    return +(mh * 1e6).toFixed(1) + ' nH';
+  }
+  function fmtFreq(hz) {
+    if (hz >= 1e6) return +(hz / 1e6).toFixed(2) + ' MHz';
+    if (hz >= 1e3) return +(hz / 1e3).toFixed(2) + ' kHz';
+    return +hz.toFixed(2) + ' Hz';
+  }
+  function nearestE24(val) {
+    if (val <= 0) return 0;
+    const e24 = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
+    const exp = Math.floor(Math.log10(val));
+    const norm = val / Math.pow(10, exp);
+    let closest = e24[0];
+    let minDiff = Math.abs(norm - closest);
+    for (let x of e24) {
+      if (Math.abs(norm - x) < minDiff) { minDiff = Math.abs(norm - x); closest = x; }
+    }
+    return closest * Math.pow(10, exp);
+  }
+  function nearestMotorCap(uf) {
+    const std = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7.5, 8, 10, 12, 12.5, 15, 16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100];
+    if (uf > 100) return Math.round(uf / 5) * 5;
+    let best = std[0];
+    for (let c of std) {
+      if (Math.abs(uf - c) < Math.abs(uf - best)) best = c;
+    }
+    return best;
+  }
+
+  const digits = [
+    { name: 'Black (0)', val: 0, color: '#111111' },
+    { name: 'Brown (1)', val: 1, color: '#78350f' },
+    { name: 'Red (2)', val: 2, color: '#dc2626' },
+    { name: 'Orange (3)', val: 3, color: '#f97316' },
+    { name: 'Yellow (4)', val: 4, color: '#eab308' },
+    { name: 'Green (5)', val: 5, color: '#16a34a' },
+    { name: 'Blue (6)', val: 6, color: '#2563eb' },
+    { name: 'Violet (7)', val: 7, color: '#9333ea' },
+    { name: 'Grey (8)', val: 8, color: '#64748b' },
+    { name: 'White (9)', val: 9, color: '#f8fafc' }
+  ];
+  const mults = [
+    { name: 'Black (×1Ω)', val: 1, color: '#111111' },
+    { name: 'Brown (×10Ω)', val: 10, color: '#78350f' },
+    { name: 'Red (×100Ω)', val: 100, color: '#dc2626' },
+    { name: 'Orange (×1kΩ)', val: 1e3, color: '#f97316' },
+    { name: 'Yellow (×10kΩ)', val: 1e4, color: '#eab308' },
+    { name: 'Green (×100kΩ)', val: 1e5, color: '#16a34a' },
+    { name: 'Blue (×1MΩ)', val: 1e6, color: '#2563eb' },
+    { name: 'Violet (×10MΩ)', val: 1e7, color: '#9333ea' },
+    { name: 'Gold (×0.1Ω)', val: 0.1, color: '#fbbf24' },
+    { name: 'Silver (×0.01Ω)', val: 0.01, color: '#cbd5e1' }
+  ];
+  const tols = [
+    { name: 'Brown (±1%)', val: 1, color: '#78350f' },
+    { name: 'Red (±2%)', val: 2, color: '#dc2626' },
+    { name: 'Green (±0.5%)', val: 0.5, color: '#16a34a' },
+    { name: 'Blue (±0.25%)', val: 0.25, color: '#2563eb' },
+    { name: 'Violet (±0.1%)', val: 0.1, color: '#9333ea' },
+    { name: 'Gold (±5%)', val: 5, color: '#fbbf24' },
+    { name: 'Silver (±10%)', val: 10, color: '#cbd5e1' }
+  ];
+
+  function populateSelect(id, items, defaultIdx) {
+    const sel = document.getElementById(id);
+    items.forEach((item, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.text = item.name;
+      if (i === defaultIdx) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  populateSelect('b1', digits, 1);
+  populateSelect('b2', digits, 0);
+  populateSelect('b3', digits, 0);
+  populateSelect('b-mult', mults, 2);
+  populateSelect('b-tol', tols, 5);
+
+  function toggleBandMode() {
+    const is5 = document.getElementById('r-bands').value === '5';
+    document.getElementById('row-b3').style.display = is5 ? 'flex' : 'none';
+    document.getElementById('vis-b3').style.display = is5 ? 'block' : 'none';
+    calcResistorColor();
+  }
+
+  function calcResistorColor() {
+    const is5 = document.getElementById('r-bands').value === '5';
+    const d1 = digits[document.getElementById('b1').value];
+    const d2 = digits[document.getElementById('b2').value];
+    const d3 = digits[document.getElementById('b3').value];
+    const m = mults[document.getElementById('b-mult').value];
+    const t = tols[document.getElementById('b-tol').value];
+
+    document.getElementById('vis-b1').style.backgroundColor = d1.color;
+    document.getElementById('vis-b2').style.backgroundColor = d2.color;
+    document.getElementById('vis-b3').style.backgroundColor = d3.color;
+    document.getElementById('vis-mult').style.backgroundColor = m.color;
+    document.getElementById('vis-tol').style.backgroundColor = t.color;
+
+    const base = is5 ? (d1.val * 100 + d2.val * 10 + d3.val) : (d1.val * 10 + d2.val);
+    const ohms = base * m.val;
+    const min = ohms * (1 - t.val / 100);
+    const max = ohms * (1 + t.val / 100);
+
+    document.getElementById('res-color-out').innerText = `${fmtOhms(ohms)} ±${t.val}%`;
+    document.getElementById('res-color-range').innerText = `Range: ${fmtOhms(min)} – ${fmtOhms(max)}`;
+  }
+
+  function calcSMD() {
+    const raw = document.getElementById('smd-input').value.trim().toUpperCase();
+    const out = document.getElementById('smd-out');
+    if (!raw) { out.innerText = '—'; return; }
+    if (raw.includes('R')) {
+      const val = parseFloat(raw.replace('R', '.'));
+      out.innerText = isNaN(val) ? 'Invalid Code' : fmtOhms(val);
+      return;
+    }
+    if (/^\d{3}$/.test(raw)) {
+      const val = parseInt(raw.slice(0, 2)) * Math.pow(10, parseInt(raw[2]));
+      out.innerText = fmtOhms(val);
+    } else if (/^\d{4}$/.test(raw)) {
+      const val = parseInt(raw.slice(0, 3)) * Math.pow(10, parseInt(raw[3]));
+      out.innerText = fmtOhms(val);
+    } else {
+      out.innerText = 'Enter 3 or 4 digits (e.g. 472)';
+    }
+  }
+
+  function calcCapCode() {
+    const raw = document.getElementById('cap-input').value.trim();
+    const out = document.getElementById('cap-out');
+    const sub = document.getElementById('cap-pf');
+    if (/^\d{1,2}$/.test(raw)) {
+      const pf = parseInt(raw);
+      out.innerText = `${pf} pF`;
+      sub.innerText = `${(pf / 1000).toFixed(4)} nF`;
+    } else if (/^\d{3}$/.test(raw)) {
+      const pf = parseInt(raw.slice(0, 2)) * Math.pow(10, parseInt(raw[2]));
+      const nf = pf / 1000;
+      const uf = pf / 1e6;
+      out.innerText = nf >= 1000 ? `${uf} µF (${nf} nF)` : `${nf} nF (${uf} µF)`;
+      sub.innerText = `${pf.toLocaleString()} pF`;
+    } else {
+      out.innerText = 'Enter 2 or 3 digits (e.g. 104)';
+      sub.innerText = '';
+    }
+  }
+
+  function calcOhmsLaw() {
+    let v = parseFloat(document.getElementById('ohm-v').value);
+    let i = parseFloat(document.getElementById('ohm-i').value);
+    let r = parseFloat(document.getElementById('ohm-r').value);
+    let p = parseFloat(document.getElementById('ohm-p').value);
+    const status = document.getElementById('ohm-status');
+
+    const known = [!isNaN(v), !isNaN(i), !isNaN(r), !isNaN(p)].filter(Boolean).length;
+    if (known < 2) {
+      status.innerText = 'Please enter at least 2 values.';
+      return;
+    }
+
+    if (!isNaN(v) && !isNaN(i)) { r = v / i; p = v * i; }
+    else if (!isNaN(v) && !isNaN(r)) { i = v / r; p = (v * v) / r; }
+    else if (!isNaN(v) && !isNaN(p)) { i = p / v; r = (v * v) / p; }
+    else if (!isNaN(i) && !isNaN(r)) { v = i * r; p = i * i * r; }
+    else if (!isNaN(i) && !isNaN(p)) { v = p / i; r = p / (i * i); }
+    else if (!isNaN(r) && !isNaN(p)) { v = Math.sqrt(p * r); i = Math.sqrt(p / r); }
+
+    document.getElementById('ohm-v').value = +v.toFixed(4);
+    document.getElementById('ohm-i').value = +i.toFixed(4);
+    document.getElementById('ohm-r').value = +r.toFixed(4);
+    document.getElementById('ohm-p').value = +p.toFixed(4);
+    status.innerText = `Solved! (${fmtOhms(r)}, ${(i*1000).toFixed(1)} mA, ${(p*1000).toFixed(1)} mW)`;
+  }
+
+  function clearOhms() {
+    ['ohm-v', 'ohm-i', 'ohm-r', 'ohm-p'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('ohm-status').innerText = 'Cleared. Enter any two values.';
+  }
+
+  function calcSP() {
+    const type = document.getElementById('sp-type').value;
+    const mode = document.getElementById('sp-mode').value;
+    const vals = document.getElementById('sp-values').value
+      .split(',')
+      .map(s => parseFloat(s.trim()))
+      .filter(n => !isNaN(n) && n > 0);
+
+    const out = document.getElementById('sp-out');
+    const sub = document.getElementById('sp-sub');
+    if (vals.length === 0) { out.innerText = '—'; return; }
+
+    let total = 0;
+    const isDirectSum = ((type === 'resistor' || type === 'inductor') && mode === 'series') ||
+                        (type === 'capacitor' && mode === 'parallel');
+
+    if (isDirectSum) {
+      total = vals.reduce((a, b) => a + b, 0);
+    } else {
+      total = 1 / vals.reduce((a, b) => a + (1 / b), 0);
+    }
+
+    if (type === 'resistor') out.innerText = fmtOhms(total);
+    else if (type === 'capacitor') out.innerText = fmtCap(total);
+    else out.innerText = fmtInd(total);
+
+    const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
+    const modeLabel = mode.charAt(0).toUpperCase() + mode.slice(1);
+    sub.innerText = `Total ${modeLabel} ${typeLabel}`;
+  }
+
+  function calcACPower() {
+    const isLead = document.getElementById('ac-type').value === 'lead';
+    let p = parseFloat(document.getElementById('ac-p').value);
+    let s = parseFloat(document.getElementById('ac-s').value);
+    let qRaw = parseFloat(document.getElementById('ac-q').value);
+    let q = isNaN(qRaw) ? NaN : Math.abs(qRaw);
+    let pf = parseFloat(document.getElementById('ac-pf').value);
+    const v = parseFloat(document.getElementById('ac-v').value) || 230;
+
+    const mainOut = document.getElementById('ac-res-main');
+    const subOut = document.getElementById('ac-res-sub');
+
+    const known = [!isNaN(p), !isNaN(s), !isNaN(q), !isNaN(pf)].filter(Boolean).length;
+    if (known < 2) {
+      mainOut.innerText = 'Enter any 2 values';
+      subOut.innerText = 'Provide at least two of P, S, Q, or PF';
+      return;
+    }
+
+    if (!isNaN(p) && !isNaN(s)) {
+      if (s < p) { mainOut.innerText = 'Error: S cannot be < P'; return; }
+      pf = p / s;
+      q = Math.sqrt(Math.max(0, s * s - p * p));
+    } else if (!isNaN(p) && !isNaN(q)) {
+      s = Math.sqrt(p * p + q * q);
+      pf = p / s;
+    } else if (!isNaN(p) && !isNaN(pf)) {
+      if (pf <= 0 || pf > 1) { mainOut.innerText = 'PF must be between 0 and 1'; return; }
+      s = p / pf;
+      q = Math.sqrt(Math.max(0, s * s - p * p));
+    } else if (!isNaN(s) && !isNaN(q)) {
+      if (s < q) { mainOut.innerText = 'Error: S cannot be < Q'; return; }
+      p = Math.sqrt(Math.max(0, s * s - q * q));
+      pf = p / s;
+    } else if (!isNaN(s) && !isNaN(pf)) {
+      if (pf < 0 || pf > 1) { mainOut.innerText = 'PF must be between 0 and 1'; return; }
+      p = s * pf;
+      q = Math.sqrt(Math.max(0, s * s - p * p));
+    } else if (!isNaN(q) && !isNaN(pf)) {
+      if (pf <= 0 || pf >= 1) { mainOut.innerText = 'PF must be > 0 and < 1 with Q'; return; }
+      const angle = Math.acos(pf);
+      p = q / Math.tan(angle);
+      s = p / pf;
+    }
+
+    const signedQ = isLead ? -q : q;
+    const deg = (Math.acos(Math.min(1, Math.max(0, pf))) * 180 / Math.PI);
+    const signedDeg = isLead ? -deg : deg;
+    const current = s / v;
+
+    document.getElementById('ac-p').value = +p.toFixed(2);
+    document.getElementById('ac-s').value = +s.toFixed(2);
+    document.getElementById('ac-q').value = +signedQ.toFixed(2);
+    document.getElementById('ac-pf').value = +pf.toFixed(4);
+
+    const signStr = signedDeg > 0 ? `+${signedDeg.toFixed(1)}° Lag` : (signedDeg < 0 ? `${signedDeg.toFixed(1)}° Lead` : '0.0° Unity');
+    const qStr = signedQ >= 0 ? `+${signedQ.toFixed(1)} VAR` : `${signedQ.toFixed(1)} VAR`;
+    mainOut.innerText = `PF = ${pf.toFixed(3)} (${signStr})`;
+    subOut.innerText = `Q = ${qStr} • Line Current = ${current.toFixed(2)} A`;
+  }
+
+  function clearACPower() {
+    ['ac-p', 'ac-s', 'ac-q', 'ac-pf'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('ac-res-main').innerText = 'Cleared';
+    document.getElementById('ac-res-sub').innerText = 'Enter any 2 of P, S, Q, or PF';
+  }
+
+  function calcPFC() {
+    const mode = document.getElementById('pfc-type').value;
+    const p = parseFloat(document.getElementById('pfc-p').value);
+    const pf1 = parseFloat(document.getElementById('pfc-pf1').value);
+    const pf2 = parseFloat(document.getElementById('pfc-pf2').value);
+    const v = parseFloat(document.getElementById('pfc-v').value);
+    const f = parseFloat(document.getElementById('pfc-f').value);
+
+    const out = document.getElementById('pfc-out');
+    const sub = document.getElementById('pfc-sub');
+    const note = document.getElementById('pfc-note');
+
+    if (isNaN(p) || isNaN(pf1) || isNaN(pf2) || isNaN(v) || p <= 0 || v <= 0) return;
+    if (pf1 <= 0 || pf1 >= 1 || pf2 <= 0 || pf2 > 1) {
+      out.innerText = 'Invalid PF Range';
+      sub.innerText = 'Current PF must be 0.01–0.99; Target PF up to 1.0';
+      return;
+    }
+    if (pf2 <= pf1) {
+      out.innerText = 'No Correction Needed';
+      sub.innerText = 'Target PF is already ≤ Current PF';
+      return;
+    }
+
+    const q1 = p * Math.tan(Math.acos(pf1));
+    const q2 = p * Math.tan(Math.acos(pf2));
+    const qComp = q1 - q2;
+    const kvar = qComp / 1000;
+    const iBefore = (p / pf1) / v;
+    const iAfter = (p / pf2) / v;
+
+    if (mode === 'lag') {
+      const cFarads = qComp / (2 * Math.PI * f * v * v);
+      const cUf = cFarads * 1e6;
+      const stdCap = nearestMotorCap(cUf);
+      out.innerText = `Add ${cUf.toFixed(2)} µF Capacitor (Std: ~${stdCap} µF)`;
+      sub.innerText = `Qc: ${qComp.toFixed(1)} VAR (${kvar.toFixed(2)} kVAR) • Line Current: ${iBefore.toFixed(2)}A → ${iAfter.toFixed(2)}A`;
+      note.innerHTML = '⚠️ <strong>Safety:</strong> Wire in parallel across load. Use only non-polarized AC motor-run capacitors (400V–450V AC rated) with a bleeder resistor. Never use DC electrolytic capacitors on AC mains.';
+    } else {
+      const lHenries = (v * v) / (2 * Math.PI * f * qComp);
+      const lMh = lHenries * 1000;
+      out.innerText = `Add ${fmtInd(lMh)} Shunt Inductor`;
+      sub.innerText = `QL: ${qComp.toFixed(1)} VAR (${kvar.toFixed(2)} kVAR) • Line Current: ${iBefore.toFixed(2)}A → ${iAfter.toFixed(2)}A`;
+      note.innerHTML = '⚠️ <strong>Safety:</strong> Wire an AC-rated shunt inductor / line reactor in parallel across the load (or reduce excess bank capacitance). Ensure the inductor is rated for continuous mains voltage and line current.';
+    }
+  }
+
+  function applyLedPreset() {
+    document.getElementById('led-vf').value = document.getElementById('led-preset').value;
+    calcLED();
+  }
+  function calcLED() {
+    const vs = parseFloat(document.getElementById('led-vs').value);
+    const vf = parseFloat(document.getElementById('led-vf').value);
+    const ma = parseFloat(document.getElementById('led-ma').value);
+    const out = document.getElementById('led-out');
+    const sub = document.getElementById('led-sub');
+
+    if (isNaN(vs) || isNaN(vf) || isNaN(ma) || ma <= 0) return;
+    if (vs <= vf) {
+      out.innerText = 'Supply ≤ LED Vf';
+      sub.innerText = 'Increase supply voltage above LED forward voltage';
+      return;
+    }
+    const i = ma / 1000;
+    const r = (vs - vf) / i;
+    const mw = (vs - vf) * ma;
+    const e24 = nearestE24(r);
+    out.innerText = fmtOhms(r);
+    sub.innerText = `Nearest E24: ${fmtOhms(e24)} • Power: ${mw.toFixed(0)} mW`;
+  }
+
+  function calcVD() {
+    const vin = parseFloat(document.getElementById('vd-vin').value);
+    const r1 = parseFloat(document.getElementById('vd-r1').value);
+    const r2 = parseFloat(document.getElementById('vd-r2').value);
+    if (isNaN(vin) || isNaN(r1) || isNaN(r2) || (r1 + r2) <= 0) return;
+    const vout = vin * (r2 / (r1 + r2));
+    const ma = (vin / (r1 + r2)) * 1000;
+    const pct = (r2 / (r1 + r2)) * 100;
+    document.getElementById('vd-out').innerText = `Vout = ${vout.toFixed(3)} V`;
+    document.getElementById('vd-sub').innerText = `Current draw: ${ma.toFixed(2)} mA • Ratio: ${pct.toFixed(1)}%`;
+  }
+
+  function calcRC() {
+    const r = parseFloat(document.getElementById('rc-r').value);
+    const c = parseFloat(document.getElementById('rc-c').value) * 1e-6;
+    if (isNaN(r) || isNaN(c) || r <= 0 || c <= 0) return;
+    const tau = r * c;
+    const fc = 1 / (2 * Math.PI * tau);
+    document.getElementById('rc-out').innerText = `fc = ${fmtFreq(fc)}`;
+    document.getElementById('rc-tau').innerText = `Time Constant (τ): ${(tau * 1000).toFixed(2)} ms`;
+  }
+
+  function calcBat() {
+    const cap = parseFloat(document.getElementById('bat-cap').value);
+    const load = parseFloat(document.getElementById('bat-load').value);
+    if (isNaN(cap) || isNaN(load) || load <= 0) return;
+    const hrs = (cap / load) * 0.85;
+    document.getElementById('bat-out').innerText = hrs >= 24 ? `~${(hrs/24).toFixed(1)} Days (${hrs.toFixed(1)} hrs)` : `~${hrs.toFixed(1)} Hours`;
+  }
+
+  calcResistorColor();
+  calcSMD();
+  calcCapCode();
+  calcSP();
+  calcACPower();
+  calcPFC();
+  calcLED();
+  calcVD();
+  calcRC();
+  calcBat();
+</script>
+</body>
+</html>
