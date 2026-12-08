@@ -4,7 +4,7 @@ A collection of electronics calculators in one HTML page. It runs
 entirely in your browser, with no installation and no internet
 connection needed.
 
-**Live page:** https://zain-rizwan243.github.io/electronics-workbench/
+**Live page:** [https://zain-rizwan243.github.io/electronics-workbench/](https://zain-rizwan243.github.io/offline-electronics-workbench/electronics-workbench.html)
 
 ## Calculators
 
